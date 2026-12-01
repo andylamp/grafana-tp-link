@@ -13,7 +13,7 @@ before starting these containers. This stack uses separate volumes by default an
 
 | Component | Pinned version | Purpose |
 | --- | --- | --- |
-| pyprom-exporters | 0.3.1 | Concurrent live measurements, bounded recovery and device-health metrics |
+| pyprom-exporters | 0.3.2 | Concurrent live measurements, bounded recovery and device-health metrics |
 | Prometheus | 3.16.0 | Time-series storage, scraping and alert evaluation |
 | Grafana | 13.3.2 | Provisioned power, energy and health dashboard |
 
@@ -377,7 +377,7 @@ Overlapping scrapes share an in-flight refresh. If its wait expires, the exporte
 including completed healthy updates from that pass.
 Validate and apply any changes using `power-monitor check` and `power-monitor up`.
 
-The pinned exporter 0.3.1 makes one SDK attempt per scheduled device update; python-kasa handles request retries
+The pinned exporter 0.3.2 makes one SDK attempt per scheduled device update; python-kasa handles request retries
 inside that attempt. `update_timeout` is a positive, finite deadline for the whole attempt, separate from the individual
 request timeout and the HTTP scrape wait. A timed-out session gets up to one additional second per cleanup attempt
 (or `update_timeout`, if shorter); it must close before a replacement session is opened. Exporter images older than

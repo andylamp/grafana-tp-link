@@ -12,7 +12,7 @@ x-logging: &default-logging
 
 services:
   exporter:
-    image: andylamp/pyprom-exporters:0.3.1@sha256:924d0aaf164094f3b70e7e0004776c8d70e809a03339599ad82098dc0f5d45ff
+    image: andylamp/pyprom-exporters:0.3.2@sha256:c33bc645b4a02b377fafc247f6217a8962195c0cf70bbd5ba6c9235264cbb13c
     command: ["--config", "/etc/pyprom-exporters/config.yaml", "--no-write-config"]
     environment:
       PROMETHEUS_PORT: ${PROMETHEUS_PORT:-8090}
