@@ -30,7 +30,7 @@ def test_scraping_uses_single_exporter_and_a_compatible_deadline(tmp_path: Path)
     assert isinstance(jobs, list)
     job = next(mapping(value) for value in jobs if mapping(value)["job_name"] == "pyprom-exporters")
     assert job["static_configs"] == [{"targets": [f"exporter:{config['prometheus_port']}"]}]
-    assert job["metrics_path"] == "/metrics"
+    assert job["metrics_path"] == "/metrics/tapo"
     assert "relabel_configs" not in job
     exporter = mapping(mapping(config["exporters"])["tapo"])
     assert mapping(exporter["discovery_options"])["perform_discovery"] is False

@@ -11,3 +11,13 @@ providers:
     updateIntervalSeconds: 30
     options:
       path: /etc/grafana/dashboards
+  - name: UniFi air quality
+    orgId: 1
+    folder: Air quality
+    folderUid: air-quality
+    type: file
+    disableDeletion: false
+    allowUiUpdates: false
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/unifi-dashboards

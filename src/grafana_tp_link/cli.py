@@ -20,6 +20,11 @@ import yaml
 
 from grafana_tp_link.configuration import (
     OVERRIDE_NAMES,
+    TAPO_METRICS_PATH,
+    UNIFI_CREDENTIAL_ENV_KEYS,
+    UNIFI_METRICS_PATH,
+    backend_enabled,
+    backend_options,
     compose_environment,
     load_configuration,
     render_configuration,
@@ -187,6 +192,53 @@ def _resolve_overrides(compose: list[str], directory: Path) -> tuple[int, dict[s
     return 0, {name: (environment.get(name) or "").replace("$$", "$") for name in OVERRIDE_NAMES}
 
 
+def _validate_unifi_credentials(compose: list[str], directory: Path, configuration: dict[str, object]) -> int:
+    """Check selected controller credential presence without resolving secret values into output.
+
+    Returns
+    -------
+    int
+        Compose's exit status, or zero when disabled or configured.
+
+    Raises
+    ------
+    ValueError
+        If Compose cannot confirm both credential variables are nonempty.
+    """
+    if not backend_enabled(configuration, "unifi_air"):
+        return 0
+    options = backend_options(configuration, "unifi_air")
+    labels = {
+        key: "${" + str(options.get(key, default)) + ":+configured}"
+        for key, default in UNIFI_CREDENTIAL_ENV_KEYS.items()
+    }
+    probe = {"services": {"settings": {"image": "scratch", "labels": labels}}}
+    with TemporaryDirectory(prefix="power-monitor-credentials-") as temporary:
+        path = Path(temporary) / "compose.yaml"
+        path.write_text(yaml.safe_dump(probe), encoding="utf-8")
+        result = subprocess.run(  # nosec B603 # ruff: ignore[subprocess-without-shell-equals-true]
+            [*compose, "-f", str(path), "config", "--format", "json"],
+            cwd=directory,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+    if result.returncode:
+        sys.stderr.write(f"Compose credential validation failed (exit status {result.returncode}). Check .env.\n")
+        return result.returncode
+    try:
+        resolved = json.loads(result.stdout)["services"]["settings"]["labels"]
+    except (json.JSONDecodeError, KeyError, TypeError) as error:
+        message = "Compose did not return the expected credential presence markers."
+        raise ValueError(message) from error
+    if not isinstance(resolved, dict) or any(resolved.get(key) != "configured" for key in labels):
+        message = (
+            "Enabled UniFi air quality requires nonempty username/password environment variables in .env or shell."
+        )
+        raise ValueError(message)
+    return 0
+
+
 def _validate_configuration(compose: list[str], directory: Path, *, environment: dict[str, str]) -> int:
     """Validate the final Compose model without exposing resolved credentials.
 
@@ -226,8 +278,14 @@ def _configuration_summary(configuration: dict[str, object]) -> None:
     options = cast("dict[str, object]", tapo["prometheus_options"])
     prometheus = cast("dict[str, object]", configuration["prometheus"])
     interval = options.get("refresh_interval")
-    mode = "live probing on scrape" if interval is None else f"background polling every {interval}s"
-    _progress(f"Devices: {len(devices)} configured; {mode}.")
+    if backend_enabled(configuration, "tapo"):
+        mode = "live probing on scrape" if interval is None else f"background polling every {interval}s"
+        _progress(f"Devices: {len(devices)} configured; {mode}.")
+    else:
+        _progress("Tapo collection disabled.")
+    if backend_enabled(configuration, "unifi_air"):
+        unifi = backend_options(configuration, "unifi_air")
+        _progress(f"UniFi air quality: cached polling every {unifi.get('refresh_interval', 30)}s.")
     _progress(
         f"Prometheus: scrape interval {prometheus['scrape_interval']}; scrape timeout {prometheus['scrape_timeout']}."
     )
@@ -332,6 +390,9 @@ def _check_or_start(arguments: argparse.Namespace, directory: Path, compose: lis
         return status
     _progress(f"Loading configuration: {(directory / arguments.config).resolve()}")
     configuration = load_configuration(directory, overrides, config_path=arguments.config)
+    status = _validate_unifi_credentials(compose, directory, configuration)
+    if status:
+        return status
     active = [name for name, value in overrides.items() if value]
     if active:
         _progress(f"Environment overrides: {', '.join(active)}.")
@@ -358,7 +419,12 @@ def _check_or_start(arguments: argparse.Namespace, directory: Path, compose: lis
         _diagnostic_commands(arguments, directory)
         return status
     _progress("Services passed Compose health checks.")
-    report_startup(compose, directory, environment=environment)
+    paths = tuple(
+        path
+        for name, path in (("tapo", TAPO_METRICS_PATH), ("unifi_air", UNIFI_METRICS_PATH))
+        if backend_enabled(configuration, name)
+    )
+    report_startup(compose, directory, environment=environment, metric_paths=paths)
     _progress("Grafana: sign in with your existing account or the initial credentials configured in .env.")
     _progress("Device readings: check the dashboard after the first Prometheus scrape.")
     _diagnostic_commands(arguments, directory)

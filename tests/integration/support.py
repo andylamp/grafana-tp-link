@@ -168,7 +168,11 @@ def isolated_exporter_configuration(source: str) -> str:
         A YAML copy suitable for running the image without device discovery.
     """
     config = mapping(yaml.safe_load(source))
-    exporter = mapping(mapping(config["exporters"])["tapo"])
+    backends = mapping(config["exporters"])
+    # Never retain real controller hosts, credentials, CA paths, or custom secret identifiers.
+    backends["unifi_air"] = {"enabled": False}
+    exporter = mapping(backends["tapo"])
+    exporter["enabled"] = True
     exporter["devices"] = []
     discovery = mapping(exporter.setdefault("discovery_options", {}))
     discovery["perform_discovery"] = False
@@ -189,7 +193,7 @@ def prepare_checkout(directory: Path) -> dict[str, object]:
     directory.mkdir(parents=True, exist_ok=True)
     for name in ("prometheus", "grafana"):
         shutil.copytree(ROOT / name, directory / name)
-    for name in ("compose.yaml", "dash.json"):
+    for name in ("compose.yaml", "dash.json", "unifi-air-quality.json"):
         shutil.copyfile(ROOT / name, directory / name)
     if image := os.getenv("PYPROM_TEST_EXPORTER_IMAGE"):
         # Apply explicit development images only to this disposable checkout.
@@ -315,6 +319,13 @@ def configure_fake_metrics(services: dict[str, object], image: object, tmp_path:
         scrape["scrape_timeout"] = "800ms"
         if scrape["job_name"] == "pyprom-exporters":
             scrape["static_configs"] = [{"targets": ["metrics:8090"]}]
+    jobs.append(
+        {
+            "job_name": "pyprom-exporters-unifi",
+            "metrics_path": "/metrics/unifi-air-quality",
+            "static_configs": [{"targets": ["metrics:8090"]}],
+        }
+    )
     config_file = tmp_path / "fake-prometheus.yml"
     config_file.write_text(yaml.safe_dump(config))
     prometheus = mapping(services["prometheus"])

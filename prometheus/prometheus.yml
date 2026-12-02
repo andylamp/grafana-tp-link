@@ -8,7 +8,7 @@ rule_files:
 
 scrape_configs:
   - job_name: pyprom-exporters
-    metrics_path: /metrics
+    metrics_path: /metrics/tapo
     static_configs:
       - targets: ["exporter:8090"]
 
