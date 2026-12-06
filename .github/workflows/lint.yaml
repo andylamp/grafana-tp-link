@@ -71,7 +71,7 @@ jobs:
         if: github.head_ref == 'feat/unifi-air-quality-dashboard' || github.ref == 'refs/heads/feat/unifi-air-quality-dashboard'
         run: |
           docker build --tag pyprom-exporters:unifi-candidate \
-            https://github.com/andylamp/pyprom-exporters.git#46b4501dbc43bf49a0621b0ab8d6fb60492e969e
+            https://github.com/andylamp/pyprom-exporters.git#2d633e2853f8677b7d46a984d3b7bdc752d695c5
           echo 'PYPROM_TEST_EXPORTER_IMAGE=pyprom-exporters:unifi-candidate' >> "$GITHUB_ENV"
       - name: Test provisioned stack with simulated device metrics
         run: uv run --locked pytest -n 0 -m integration
