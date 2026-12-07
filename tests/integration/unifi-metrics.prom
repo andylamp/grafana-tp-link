@@ -1,0 +1,51 @@
+# HELP unifi_air_co2_ppm Simulated controller reading
+# TYPE unifi_air_co2_ppm gauge
+unifi_air_co2_ppm{host="protect.example",sensor_id="sensor-a"} 650
+# HELP unifi_air_quality_index Simulated controller reading
+# TYPE unifi_air_quality_index gauge
+unifi_air_quality_index{host="protect.example",sensor_id="sensor-a"} 23
+# HELP unifi_air_vape_index Simulated controller reading
+# TYPE unifi_air_vape_index gauge
+unifi_air_vape_index{host="protect.example",sensor_id="sensor-a"} 1
+# HELP unifi_air_voc_index Simulated controller reading
+# TYPE unifi_air_voc_index gauge
+unifi_air_voc_index{host="protect.example",sensor_id="sensor-a"} 74
+# HELP unifi_air_nox_index Simulated controller reading
+# TYPE unifi_air_nox_index gauge
+unifi_air_nox_index{host="protect.example",sensor_id="sensor-a"} 3
+# HELP unifi_air_pm1_0_ugm3 Simulated controller reading
+# TYPE unifi_air_pm1_0_ugm3 gauge
+unifi_air_pm1_0_ugm3{host="protect.example",sensor_id="sensor-a"} 1.2
+# HELP unifi_air_pm2_5_ugm3 Simulated controller reading
+# TYPE unifi_air_pm2_5_ugm3 gauge
+unifi_air_pm2_5_ugm3{host="protect.example",sensor_id="sensor-a"} 2.5
+# HELP unifi_air_pm4_0_ugm3 Simulated controller reading
+# TYPE unifi_air_pm4_0_ugm3 gauge
+unifi_air_pm4_0_ugm3{host="protect.example",sensor_id="sensor-a"} 3.1
+# HELP unifi_air_pm10_0_ugm3 Simulated controller reading
+# TYPE unifi_air_pm10_0_ugm3 gauge
+unifi_air_pm10_0_ugm3{host="protect.example",sensor_id="sensor-a"} 4.2
+# HELP unifi_air_temperature_celsius Simulated controller reading
+# TYPE unifi_air_temperature_celsius gauge
+unifi_air_temperature_celsius{host="protect.example",sensor_id="sensor-a"} 22.5
+# HELP unifi_air_humidity_percent Simulated controller reading
+# TYPE unifi_air_humidity_percent gauge
+unifi_air_humidity_percent{host="protect.example",sensor_id="sensor-a"} 45
+# TYPE unifi_air_sensor_info gauge
+unifi_air_sensor_info{host="protect.example",sensor_id="sensor-a",name="Office (west)"} 1
+unifi_air_sensor_info{host="protect.example",sensor_id="sensor-b",name="Office (west)"} 1
+# TYPE unifi_air_sensor_connected gauge
+unifi_air_sensor_connected{host="protect.example",sensor_id="sensor-a"} 1
+unifi_air_sensor_connected{host="protect.example",sensor_id="sensor-b"} 0
+# TYPE unifi_air_controller_up gauge
+unifi_air_controller_up{host="protect.example"} 1
+# TYPE unifi_air_sensors gauge
+unifi_air_sensors{host="protect.example"} 2
+# TYPE unifi_air_last_success_timestamp_seconds gauge
+unifi_air_last_success_timestamp_seconds{host="protect.example"} 1767225600
+# TYPE unifi_air_refresh_duration_seconds gauge
+unifi_air_refresh_duration_seconds{host="protect.example"} 0.25
+# TYPE unifi_air_refresh_failures_total counter
+unifi_air_refresh_failures_total{host="protect.example"} 2
+# TYPE unifi_air_refresh_timeouts_total counter
+unifi_air_refresh_timeouts_total{host="protect.example"} 1

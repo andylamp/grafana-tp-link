@@ -1,8 +1,12 @@
-# TP-Link power monitoring
+# TP-Link power monitoring and optional UniFi air quality
+
+> **Draft release gate:** this feature branch requires the new backend-specific HTTP routes. The public image pin
+> remains at 0.3.2 until a route-capable release is published and its exact digest passes the integration suite.
+> Do not deploy or merge this branch using the retained public pin. Candidate testing is described below.
 
 Monitor TP-Link Tapo and Kasa energy-monitoring plugs with
 [pyprom-exporters](https://github.com/andylamp/pyprom-exporters), Prometheus and Grafana.
-The stack provisions its datasource, dashboard and alert rules from this repository.
+The stack provisions its datasource, dashboards and alert rules from this repository.
 It probes devices on scrape by default, bounds device-update and recovery work, and keeps monitoring data in persistent
 Docker volumes. Per-device and exporter-wide diagnostics show failures, timeouts and recovery over time.
 
@@ -131,8 +135,8 @@ The Compose project is `tp-link-monitoring`, distinct from the legacy `grafana-t
 `status`, `logs`, `down`, `reset --yes` and `pull` also work without `.env` or a valid `config/stack.yaml`.
 If you originally set a custom
 `COMPOSE_PROJECT_NAME`, retain that name in `.env` or export it in your shell to address the same stack.
-`check` and `up` read the YAML and effective environment and require at least one explicit device host
-before creating containers.
+`check` and `up` read the YAML and effective environment. At least one backend must be enabled; enabled Tapo
+requires an explicit plug host, while enabled UniFi requires its controller host and credential variables.
 For a deployment with additional Compose files, pass each one before the command, in the same order every time:
 
 ```sh
@@ -213,6 +217,8 @@ Edit the existing YAML values and keep comments next to settings or individual d
 | `exporter.prometheus_port` | `8090` | Exporter's internal metrics port |
 | `exporter.log_level` | `INFO` | Exporter logging level |
 | `exporter.exporters.tapo.devices` | Empty list | One explicit plug IP or hostname per entry |
+| `exporter.exporters.tapo.enabled` | `true` | Enable the Tapo worker and scrape route |
+| `exporter.exporters.unifi_air.enabled` | `false` | Enable optional UniFi Protect polling |
 
 The `exporter` section contains the exporter's native configuration, including device concurrency, discovery options,
 live-refresh settings and metric definitions. It is nested under `exporter` so the service settings remain in one file.
@@ -353,7 +359,7 @@ An empty or unset override uses YAML. Remove or unset an old override when you w
 
 A nonempty `TAPO_PLUG_DEVICES` replaces the entire YAML device list, with hosts separated by spaces or commas.
 Whitespace/comma-only lists are invalid. Each YAML list item is one IP address or hostname; descriptions belong after `#`.
-The effective configuration must contain at least one explicit host because broadcast discovery is disabled.
+An enabled Tapo backend must contain at least one explicit plug host because broadcast discovery is disabled.
 For example, clear any old device override in `.env` and run `unset TAPO_PLUG_DEVICES` in your shell before using YAML.
 
 ### Scraping and device concurrency
@@ -389,6 +395,65 @@ per-host retry cooldown after failures. A newly failing device can still occupy 
 completed healthy readings are published independently and remain available if the scrape wait expires.
 A failed plug loses its measurement series while retaining diagnostics and its last-success timestamp, then recovers
 through later refreshes. The operational panels distinguish HTTP scrape completion from a refresh still handling failures.
+
+## Optional UniFi Protect air quality
+
+Both backends run inside the same exporter image and container, using independent asyncio workers and metrics registries.
+Prometheus keeps the existing Tapo job `pyprom-exporters` and target `exporter:8090`, now using `/metrics/tapo`.
+Enabling UniFi adds job `pyprom-exporters-unifi` at the same target with path `/metrics/unifi-air-quality`.
+The old aggregate `/metrics` path and disabled backend paths return HTTP 404. An enabled route still initializing returns
+503; UniFi serves diagnostics once its polling worker starts, even before the first successful controller request.
+The TCP container health check establishes process readiness, not controller or device health.
+
+Add UniFi settings to the existing `exporter.exporters` section of `config/stack.yaml`, retaining the other sections:
+
+```yaml
+exporter:
+  exporters:
+    tapo:
+      enabled: true
+      devices:
+        - "192.0.2.10" # Replace with your plug address.
+    unifi_air:
+      enabled: true
+      host: "protect.example" # Replace with your Protect controller address, without https://.
+      port: 443
+      refresh_interval: 30
+      request_timeout: 10.0
+      ca_file: null
+```
+
+For UniFi-only operation, set `tapo.enabled: false`; no plug host is required. Put `UNIFI_PROTECT_USERNAME` and
+`UNIFI_PROTECT_PASSWORD` in the private `.env` or shell. Custom `username_env_key` and `password_env_key` settings are
+supported. `check` and `up` verify credential presence for enabled UniFi without displaying values; generated files contain
+only variable references. Controller outages and authentication failures appear in UniFi diagnostics without blocking Tapo.
+
+HTTPS certificate verification is always enabled. For a private certificate authority, set `ca_file` to an existing CA
+bundle on the Docker host. Relative paths use the checkout root. The utility mounts the file read-only with host-path
+creation disabled and rewrites only the generated native configuration to its container path. It never copies or modifies
+the source certificate. Replacing certificate contents at the same path requires restarting the exporter to reload trust.
+Do not put keys, passwords, tokens, or session cookies in YAML.
+
+The separate **UniFi · Air Quality** dashboard is provisioned in the **Air quality** folder and can be imported from
+[unifi-air-quality.json](unifi-air-quality.json). It uses controller host plus stable sensor ID, with a metadata join for
+names; repeated names remain distinguishable. It does not alter the power dashboard's identity or existing Tapo series.
+
+| Reading | Native unit |
+| --- | --- |
+| CO₂ | ppm |
+| PM1.0, PM2.5, PM4.0, PM10.0 | µg/m³ |
+| Temperature | °C |
+| Relative humidity | % |
+| Air quality, vape, VOC, NOx | Controller-provided index |
+
+No index-to-concentration conversion, TVOC value, health threshold, or physical-sensor timestamp is invented.
+Unsupported fields, failed polls, explicitly offline sensors, and expired snapshots remain missing rather than zero.
+Measurements expire after `2 × refresh_interval + request_timeout` without a successful response. Poll failures back off;
+controller success and last-success time describe API receipt, not independent physical-sensor freshness.
+
+`UniFiAirExporterDown` reports a scrape route unavailable for two minutes. `UniFiAirControllerDown` reports failed controller
+polling for five minutes while its scrape route remains reachable. Disabled UniFi has no scrape target and cannot trigger
+these alerts. The existing Tapo alerts continue to select only the original Tapo job.
 
 ## Reading and reusing the dashboard
 
@@ -465,7 +530,7 @@ SDK update attempts and therefore do not increment the update counters.
 
 ### Alerts and troubleshooting
 
-[prometheus/alerts.yml](prometheus/alerts.yml) evaluates five rules:
+[prometheus/alerts.yml](prometheus/alerts.yml) evaluates five Tapo rules, plus the optional UniFi rules described above:
 
 | Alert | Condition |
 | --- | --- |
@@ -518,10 +583,30 @@ RUN_STACK_INTEGRATION=1 uv run --locked pytest -n 0 -m integration
 To test a locally built exporter or a published release candidate, explicitly select its image for the disposable suite:
 
 ```sh
-PYPROM_TEST_EXPORTER_IMAGE=pyprom-exporters:local-test make integration
+PYPROM_TEST_EXPORTER_IMAGE=pyprom-exporters:unifi-candidate make integration
 ```
 
 This override changes only copied test Compose files. Omitting it retains the image pinned in `compose.yaml`.
+It does not change ordinary `power-monitor` commands. To exercise the CLI with that candidate in an isolated checkout,
+create an ignored `scratch/compose.candidate.yaml` containing:
+
+```yaml
+services:
+  exporter:
+    image: pyprom-exporters:unifi-candidate
+```
+
+Pass that override to each command, including validation and recovery:
+
+```sh
+uv run --locked power-monitor --compose-file scratch/compose.candidate.yaml check
+uv run --locked power-monitor --compose-file scratch/compose.candidate.yaml up
+uv run --locked power-monitor --compose-file scratch/compose.candidate.yaml down
+```
+
+Before merging this feature, publish the exporter release, test its exact published image digest using this override,
+then update the version and digest together in `compose.yaml`, update this README, remove the draft release gate, and rerun
+the suite with `PYPROM_TEST_EXPORTER_IMAGE` unset. The ordinary pinned-image CI run enforces this gate.
 The integration suite uses an isolated Compose project and fake devices/metrics. It does not require physical plugs
 or real account credentials. It validates configuration, provisioning, dashboard queries and monitoring failure cases.
 It also runs the actual exporter installed in the selected image against healthy and blocked fake devices, checking
@@ -585,7 +670,8 @@ If you later add a release workflow that must run on merge, use an appropriately
 - `prometheus/`: native configuration templates, alert rules and rule fixtures.
 - `grafana/provisioning/`: native datasource and dashboard provisioning templates.
 - `.runtime/`: ignored generated native service configuration; do not edit it.
-- `dash.json`: portable Grafana dashboard.
+- `dash.json`: portable power dashboard.
+- `unifi-air-quality.json`: separate portable controller/sensor dashboard.
 - `src/grafana_tp_link/`: the `power-monitor` utility.
 - `tests/`: configuration, dashboard, utility and isolated integration tests.
 - `docs/migration.md`: preservation and upgrade guidance for an existing stack.

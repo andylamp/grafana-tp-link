@@ -42,7 +42,8 @@ Keep only credentials active in `.env.example`; optional noncredential overrides
 Compose resolves shell variables ahead of `.env`; nonempty resolved overrides replace YAML, while empty values use YAML.
 A device override replaces the complete list; whitespace/comma-only overrides are invalid.
 
-`check` and `up` validate the effective configuration and require at least one explicit host. Render credential-free native
+`check` and `up` require at least one enabled backend. Enabled Tapo requires an explicit host; enabled UniFi requires
+a controller host and credential environment variables. Render credential-free native
 service files into ignored `.runtime/<digest>/`, keeping exporter targets and datasource intervals synchronized.
 Never rewrite source YAML: preserve user comments and formatting. Mount generated configuration read-only and retain
 `--no-write-config`. A configuration digest change must produce changed mount paths, so `up` applies YAML changes by
@@ -63,7 +64,13 @@ Do not reintroduce blanket prune commands or deletion of host data directories.
 Database migration is a separately documented operation on backed-up copies; do not perform it during development.
 Keep the exporter wait below the Prometheus timeout, and that timeout at or below the scrape interval.
 
-Dashboard metrics use `host` and `alias`, with Prometheus adding `job` and `instance`.
+Tapo uses `/metrics/tapo`; optional UniFi uses `/metrics/unifi-air-quality` in the same process with independent workers.
+The aggregate `/metrics` route and disabled routes return 404. Keep the existing Tapo job/target identity.
+UniFi credentials remain environment references and optional CA files use read-only binds with create_host_path false.
+Integration fixtures must disable/sanitize every backend before using copied user configuration.
+
+Tapo dashboard metrics use `host` and `alias`, with Prometheus adding `job` and `instance`.
+UniFi uses controller `host` plus stable `sensor_id`; names come from its info metric.
 Energy is in Wh; daily/monthly gauges reset and must not be treated as counters.
 Scrape health and scrape age do not establish device-reading freshness. Preserve missing data instead of replacing it
 with zero, and retain datasource portability and regex-safe multiple-device filters.
