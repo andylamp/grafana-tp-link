@@ -1,7 +1,7 @@
 # Migrating an existing installation
 
 This migration replaces `fffonion/tplink-plug-exporter` with `pyprom-exporters` and provisions a new dashboard for
-Grafana 13.2.3 and Prometheus 3.15.0. The default Compose stack uses new named volumes. It does not inspect, upgrade,
+Grafana 13.4.0 and Prometheus 3.17.0. The default Compose stack uses new named volumes. It does not inspect, upgrade,
 copy or remove data from an older installation.
 
 For an existing deployment, preserve the original data and rehearse any database upgrade on a separate copy.
@@ -85,7 +85,7 @@ Prometheus image's configured user. Inspect the pinned image instead of reusing 
 
 ```sh
 docker image inspect --format '{{.Config.User}}' \
-  quay.io/prometheus/prometheus:v3.15.0@sha256:efd719c99d83b060d9daefdcf00360461adf279f45ef5391f8d111892118753e
+  quay.io/prometheus/prometheus:v3.17.0@sha256:6f3b8b7ead4fb2d146b89503b5d244ee51dfa58316badee0fabbbca78c141438
 ```
 
 Adjust ownership of the working copy for your Docker environment; rootless Docker and user namespaces can change how
