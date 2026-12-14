@@ -117,8 +117,8 @@ def expand(
     """
     substitutions = {
         "${job}": "pyprom-exporters",
-        "${exporter}": selector_pattern(exporter),  # ruff: ignore[missing-f-string-syntax] - Grafana placeholder.
-        "${host}": selector_pattern(host),  # ruff: ignore[missing-f-string-syntax] - Grafana placeholder.
+        "${exporter}": selector_pattern(exporter),  # ruff: ignore[possibly-missing-f-string-prefix] - Grafana placeholder.
+        "${host}": selector_pattern(host),  # ruff: ignore[possibly-missing-f-string-prefix] - Grafana placeholder.
         "${device}": selector_pattern(alias),
         "$__rate_interval": "1m",
         "$__interval": "1s",

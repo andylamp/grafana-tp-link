@@ -14,8 +14,8 @@ before starting these containers. This stack uses separate volumes by default an
 | Component | Pinned version | Purpose |
 | --- | --- | --- |
 | pyprom-exporters | 0.3.2 | Concurrent live measurements, bounded recovery and device-health metrics |
-| Prometheus | 3.16.0 | Time-series storage, scraping and alert evaluation |
-| Grafana | 13.3.2 | Provisioned power, energy and health dashboard |
+| Prometheus | 3.17.0 | Time-series storage, scraping and alert evaluation |
+| Grafana | 13.4.0 | Provisioned power, energy and health dashboard |
 
 Images are pinned by version and digest in [compose.yaml](compose.yaml). The exporter replaces
 `fffonion/tplink-plug-exporter`; its metrics and device configuration are different.
