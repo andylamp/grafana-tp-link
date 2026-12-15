@@ -18,6 +18,7 @@ exporter:
   log_level: INFO
   exporters:
     tapo:
+      enabled: true
       # Replace [] with a list of individual IPs or resolvable hostnames, for example:
       # devices:
       #   - "192.0.2.10"  # Office desk
@@ -37,3 +38,12 @@ exporter:
         refresh_interval: null
         # Leave five seconds for serialization/transport inside Prometheus's 25s deadline.
         scrape_timeout: 20.0
+    # Optional UniFi Protect air quality collector; credentials stay in .env.
+    unifi_air:
+      enabled: false
+      host: ""
+      port: 443
+      refresh_interval: 30
+      request_timeout: 10
+      # Optional CA bundle on the Docker host, relative to this checkout or absolute.
+      ca_file: null

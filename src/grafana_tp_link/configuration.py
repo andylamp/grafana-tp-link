@@ -71,6 +71,14 @@ MAX_HOST_LENGTH = 253
 MAX_LABEL_LENGTH = 63
 MAX_DURATION_LENGTH = 128
 MAX_SIZE_LENGTH = 128
+TAPO_METRICS_PATH = "/metrics/tapo"
+UNIFI_METRICS_PATH = "/metrics/unifi-air-quality"
+UNIFI_JOB = "pyprom-exporters-unifi"
+UNIFI_CA_TARGET = "/etc/pyprom-exporters/unifi-ca.pem"
+UNIFI_CREDENTIAL_ENV_KEYS = {
+    "username_env_key": "UNIFI_PROTECT_USERNAME",
+    "password_env_key": "UNIFI_PROTECT_PASSWORD",  # nosec B105 # pragma: allowlist secret
+}
 
 
 class _UniqueKeyLoader(yaml.SafeLoader):
@@ -447,6 +455,83 @@ def _validate_discovery(value: object) -> None:
             raise ValueError(message)
 
 
+def backend_options(configuration: dict[str, object], name: str) -> dict[str, object]:
+    """Read one native backend without adding omitted optional settings.
+
+    Returns
+    -------
+    dict[str, object]
+        Configured backend options, or an empty mapping for native defaults.
+    """
+    exporter = _mapping(configuration["exporter"], "exporter")
+    exporters = _mapping(exporter.get("exporters", {}), "exporter.exporters")
+    return _mapping(exporters.get(name, {}), f"exporter.exporters.{name}")
+
+
+def backend_enabled(configuration: dict[str, object], name: str) -> bool:
+    """Resolve explicit backend selection with compatible Tapo defaults.
+
+    Returns
+    -------
+    bool
+        Whether this backend is enabled.
+
+    Raises
+    ------
+    ValueError
+        If enabled is not a YAML boolean.
+    """
+    value = backend_options(configuration, name).get("enabled", name == "tapo")
+    if type(value) is not bool:
+        message = f"exporter.exporters.{name}.enabled must be a boolean."
+        raise ValueError(message)
+    return value
+
+
+def _validate_unifi(configuration: dict[str, object]) -> None:
+    """Validate the optional cached UniFi backend without contacting its controller.
+
+    Raises
+    ------
+    ValueError
+        If a controller host, credential identifier, or CA path cannot be used safely.
+    """
+    options = backend_options(configuration, "unifi_air")
+    _require_keys(
+        options,
+        set(),
+        "unifi_air",
+        optional={
+            "enabled",
+            "host",
+            "port",
+            "username_env_key",
+            "password_env_key",
+            "ca_file",
+            "refresh_interval",
+            "request_timeout",
+        },
+    )
+    enabled = backend_enabled(configuration, "unifi_air")
+    host = options.get("host", "")
+    valid_host = isinstance(host, str) and not any(character in host for character in "%_")
+    if not valid_host or (host and not _host(host)) or (enabled and not host):
+        message = "exporter.exporters.unifi_air.host must be one IP address or hostname."
+        raise ValueError(message)
+    _port(options.get("port", 443), "unifi_air.port")
+    _positive_integer(options.get("refresh_interval", 30), "unifi_air.refresh_interval")
+    _positive_seconds(options.get("request_timeout", 10), "unifi_air.request_timeout")
+    for key, default in UNIFI_CREDENTIAL_ENV_KEYS.items():
+        name = options.get(key, default)
+        if not isinstance(name, str) or ENVIRONMENT_KEY.fullmatch(name) is None:
+            message = f"unifi_air.{key} must be a nonempty environment variable identifier."
+            raise ValueError(message)
+    ca_file = options.get("ca_file")
+    if ca_file is not None and (not isinstance(ca_file, str) or not ca_file.strip() or "\0" in ca_file):
+        message = "unifi_air.ca_file must be null or a nonempty path without NUL characters."
+        raise ValueError(message)
+
+
 def _validate_native(configuration: dict[str, object], *, require_devices: bool) -> float:
     """Validate shared native exporter settings while retaining other native options.
 
@@ -467,6 +552,14 @@ def _validate_native(configuration: dict[str, object], *, require_devices: bool)
         message = "exporter.log_level must be a standard Python logging level."
         raise ValueError(message)
     exporter["log_level"] = level.upper()
+    tapo_enabled = backend_enabled(configuration, "tapo")
+    unifi_enabled = backend_enabled(configuration, "unifi_air")
+    if require_devices and not (tapo_enabled or unifi_enabled):
+        message = "At least one exporter backend must be enabled."
+        raise ValueError(message)
+    _validate_unifi(configuration)
+    if not tapo_enabled:
+        return 0.0
     devices = tapo["devices"]
     if not isinstance(devices, list) or any(not _host(host) for host in devices) or (require_devices and not devices):
         message = "exporter.exporters.tapo.devices must list individual IPs or hostnames; at least one is required."
@@ -590,6 +683,19 @@ def _prometheus_document(directory: Path, configuration: dict[str, object]) -> d
         raise ValueError(message)
     group = _mapping(groups[0], "Exporter static target group")
     group["targets"] = [f"exporter:{exporter['prometheus_port']}"]
+    exporter_jobs[0]["metrics_path"] = TAPO_METRICS_PATH
+    if not backend_enabled(configuration, "tapo"):
+        jobs.remove(exporter_jobs[0])
+    # The optional endpoint is cached and has an independent worker in the same container.
+    jobs[:] = [job for job in jobs if not isinstance(job, dict) or job.get("job_name") != UNIFI_JOB]
+    if backend_enabled(configuration, "unifi_air"):
+        jobs.append(
+            {
+                "job_name": UNIFI_JOB,
+                "metrics_path": UNIFI_METRICS_PATH,
+                "static_configs": [{"targets": [f"exporter:{exporter['prometheus_port']}"]}],
+            }
+        )
     for job in jobs:
         if isinstance(job, dict) and job.get("job_name") == "prometheus":
             job.pop("scrape_timeout", None)
@@ -654,14 +760,39 @@ def _storage_document(directory: Path, configuration: dict[str, object]) -> dict
         services[service] = {"volumes": [mount]}
     # Compose resolves values from the shell/.env; generated files contain references only.
     _, tapo, _ = _native_sections(configuration)
-    discovery = _mapping(tapo.get("discovery_options") or {}, "discovery_options")
+    tapo_enabled = backend_enabled(configuration, "tapo")
+    discovery = _mapping((tapo.get("discovery_options") or {}) if tapo_enabled else {}, "discovery_options")
     environment = {
         name: "${" + name + ":-}"
         for option, default in CREDENTIAL_ENV_KEYS.items()
         if (name := cast("str", discovery.get(option, default))) != default
     }
+    if not tapo_enabled:
+        environment.update(dict.fromkeys(CREDENTIAL_ENV_KEYS.values(), ""))
+    mounts = []
+    if backend_enabled(configuration, "unifi_air"):
+        unifi = backend_options(configuration, "unifi_air")
+        for key, default in UNIFI_CREDENTIAL_ENV_KEYS.items():
+            name = cast("str", unifi.get(key, default))
+            environment[name] = "${" + name + ":-}"
+        if ca_file := unifi.get("ca_file"):
+            source = os.path.abspath(directory / cast("str", ca_file))  # ruff: ignore[os-path-abspath]
+            mounts.append(
+                {
+                    "type": "bind",
+                    "source": source.replace("$", "$$"),
+                    "target": UNIFI_CA_TARGET,
+                    "read_only": True,
+                    "bind": {"create_host_path": False},
+                }
+            )
+    exporter_service: dict[str, object] = {}
     if environment:
-        services["exporter"] = {"environment": environment}
+        exporter_service["environment"] = environment
+    if mounts:
+        exporter_service["volumes"] = mounts
+    if exporter_service:
+        services["exporter"] = exporter_service
     return {"services": services}
 
 
@@ -753,6 +884,8 @@ def render_configuration(directory: Path, configuration: dict[str, object]) -> P
         "datasource.yaml": _datasource_document(directory, effective),
         "compose.storage.yaml": _storage_document(directory, effective),
     }
+    if backend_enabled(effective, "unifi_air") and backend_options(effective, "unifi_air").get("ca_file"):
+        backend_options(effective, "unifi_air")["ca_file"] = UNIFI_CA_TARGET
     files = {name: yaml.safe_dump(document, sort_keys=True).encode("utf-8") for name, document in documents.items()}
     return _publish_files(directory, files)
 

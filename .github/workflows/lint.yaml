@@ -65,6 +65,14 @@ jobs:
           python-version: "3.14"
       - name: Install locked dependencies
         run: uv sync --locked
+      # During hardware acceptance, use the reviewed exporter source in disposable tests.
+      # Remove this step when the published 0.4.0 image and digest are pinned.
+      - name: Build UniFi exporter candidate for the feature branch
+        if: github.head_ref == 'feat/unifi-air-quality-dashboard' || github.ref == 'refs/heads/feat/unifi-air-quality-dashboard'
+        run: |
+          docker build --tag pyprom-exporters:unifi-candidate \
+            https://github.com/andylamp/pyprom-exporters.git#2d633e2853f8677b7d46a984d3b7bdc752d695c5
+          echo 'PYPROM_TEST_EXPORTER_IMAGE=pyprom-exporters:unifi-candidate' >> "$GITHUB_ENV"
       - name: Test provisioned stack with simulated device metrics
         run: uv run --locked pytest -n 0 -m integration
         env:

@@ -805,7 +805,10 @@ def test_up_reports_progress_before_starting_and_summarizes_only_after_health_ch
     assert before.index("Validating Compose configuration...") < before.index("Starting services")
     assert "Services passed Compose health checks." not in before
     summary.assert_called_once_with(
-        command_runner.call_args.args[0][:-5], checkout, environment=command_runner.call_args.kwargs["environment"]
+        command_runner.call_args.args[0][:-5],
+        checkout,
+        environment=command_runner.call_args.kwargs["environment"],
+        metric_paths=("/metrics/tapo",),
     )
     after = capsys.readouterr()
     assert "Services passed Compose health checks." in after.out
@@ -904,3 +907,52 @@ def test_resolved_overrides_decode_compose_dollars_exactly_once(
     assert status == 0
     assert overrides[name] == value
     assert all(not item for key, item in overrides.items() if key != name)
+
+
+@pytest.mark.parametrize("configured", [True, False])
+def test_unifi_only_credentials_and_summary_are_backend_aware(
+    checkout: Path,
+    command_runner: Mock,
+    resolved_configuration: Mock,
+    capsys: pytest.CaptureFixture[str],
+    *,
+    configured: bool,
+) -> None:
+    """Only enabled backends require inventory/credentials, with private Compose marker handling."""
+    path = checkout / "config/stack.yaml"
+    settings = yaml.safe_load(path.read_text())
+    settings["exporter"]["exporters"]["tapo"]["enabled"] = False
+    settings["exporter"]["exporters"]["unifi_air"] = {"enabled": True, "host": "protect.example"}
+    path.write_text(yaml.safe_dump(settings))
+    marker = "configured" if configured else ""
+    responses = [
+        subprocess.CompletedProcess([], 0, _probe_response({}), ""),
+        subprocess.CompletedProcess(
+            [],
+            0,
+            json.dumps(
+                {
+                    "services": {
+                        "settings": {
+                            "labels": {
+                                "username_env_key": marker,
+                                "password_env_key": marker,
+                            }
+                        }
+                    }
+                }
+            ),
+            "",
+        ),
+        subprocess.CompletedProcess([], 0, "", ""),
+    ]
+    resolved_configuration.side_effect = responses
+    assert cli.main(["--directory", str(checkout), "check"]) == (0 if configured else 1)
+    output = capsys.readouterr()
+    if configured:
+        assert "Tapo collection disabled" in output.out
+        assert "UniFi air quality: cached polling every 30s" in output.out
+    else:
+        command_runner.assert_not_called()
+        assert "requires nonempty" in output.err
+        assert not (checkout / ".runtime").exists()

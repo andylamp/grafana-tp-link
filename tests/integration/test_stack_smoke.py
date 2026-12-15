@@ -201,8 +201,44 @@ def verify_published_image_producer(stack: Stack) -> None:
     script = (FIXTURES / "producer_probe.py").read_text(encoding="utf-8")
     report = mapping(json.loads(stack.compose("exec", "-T", "exporter", "python", "-", input_text=script)))
     assert report["producer_verified"] is True
+    assert report["unifi_producer_verified"] is True
     assert report["pending_tasks"] == 0
     assert isinstance(report["version"], str)
+
+
+def verify_unifi_dashboard(prometheus: str, grafana: str) -> None:
+    """Query the separately provisioned air dashboard against isolated controller fixtures."""
+    response = mapping(json.loads(http(f"{grafana}/api/dashboards/uid/unifi-air-quality", grafana=True)))
+    dashboard = mapping(response["dashboard"])
+    assert dashboard["uid"] == "unifi-air-quality"
+    assert mapping(response["meta"])["provisioned"] is True
+    assert set(expressions(dashboard)) == set(expressions(json.loads((ROOT / "unifi-air-quality.json").read_text())))
+    for expression in expressions(dashboard):
+        selected = expression.replace("${job}", "pyprom-exporters-unifi").replace("${sensor}", ".*")
+        wait_for(lambda expr=selected: query(prometheus, expand(expr, host="protect.example")))
+    assert metric_values(query(prometheus, 'unifi_air_co2_ppm{sensor_id="sensor-a"}')) == [650]
+    assert query(prometheus, 'unifi_air_co2_ppm{sensor_id="sensor-b"}') == []
+    assert metric_values(query(prometheus, 'unifi_air_sensor_connected{sensor_id="sensor-b"}')) == [0]
+    assert len(query(prometheus, 'unifi_air_sensor_info{name="Office (west)"}')) == 2
+
+
+def verify_removed_metrics_routes(stack: Stack) -> None:
+    """Legacy and disabled routes return404 while the enabled Tapo route remains independent."""
+    script = """
+import json
+import urllib.error
+import urllib.request
+statuses = {}
+for path in ('/metrics', '/metrics/unifi-air-quality', '/metrics/tapo'):
+    try:
+        with urllib.request.urlopen('http://127.0.0.1:PORT' + path, timeout=5) as response:
+            statuses[path] = response.status
+    except urllib.error.HTTPError as error:
+        statuses[path] = error.code
+print(json.dumps(statuses))
+""".replace("PORT", str(stack.exporter_port))
+    statuses = json.loads(stack.compose("exec", "-T", "exporter", "python", "-", input_text=script))
+    assert statuses == {"/metrics": 404, "/metrics/unifi-air-quality": 404, "/metrics/tapo": 200}
 
 
 def test_stack_provisions_queries_and_preserves_data_across_recreation(stack: Stack) -> None:
@@ -213,6 +249,7 @@ def test_stack_provisions_queries_and_preserves_data_across_recreation(stack: St
     stack.compose("run", "--rm", "--no-deps", "promtool", "test", "rules", "/etc/prometheus/tests/alerts.test.yml")
     verify_published_image_device_configuration(stack)
     verify_published_image_producer(stack)
+    verify_removed_metrics_routes(stack)
     config_before = stack.exporter_config.read_bytes()
     assert "--no-write-config" in stack.compose("run", "--rm", "--no-deps", "exporter", "--help")
     metrics = stack.compose(
@@ -221,7 +258,7 @@ def test_stack_provisions_queries_and_preserves_data_across_recreation(stack: St
         "exporter",
         "python",
         "-c",
-        f"import urllib.request as r; print(r.urlopen('http://127.0.0.1:{stack.exporter_port}/metrics',timeout=5).read().decode())",
+        f"import urllib.request as r; print(r.urlopen('http://127.0.0.1:{stack.exporter_port}/metrics/tapo',timeout=5).read().decode())",
     )
     assert "tapo_discovered_devices 0.0" in metrics
     assert stack.exporter_config.read_bytes() == config_before
@@ -236,6 +273,7 @@ def test_stack_provisions_queries_and_preserves_data_across_recreation(stack: St
     for expression in all_expressions:
         wait_for(lambda expr=expression: query(prometheus, expand(expr)))
     verify_operational_queries(prometheus, dashboard)
+    verify_unifi_dashboard(prometheus, grafana)
     device_expression = next(expr for expr in all_expressions if expr.startswith("sum((current_consumption{"))
     assert metric_values(query(prometheus, expand(device_expression))) == [350]
     assert metric_values(query(prometheus, expand(device_expression, host="192.0.2.10"))) == [100]

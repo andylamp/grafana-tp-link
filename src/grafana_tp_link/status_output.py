@@ -93,7 +93,9 @@ def _status(record: dict[str, object]) -> str:
     return f"{state}, {health}"
 
 
-def _service_lines(service: str, records: list[dict[str, object]], target_port: int) -> list[str]:
+def _service_lines(
+    service: str, records: list[dict[str, object]], target_port: int, metric_paths: tuple[str, ...]
+) -> list[str]:
     """Format one recognized service's status and deduplicated published endpoints.
 
     Returns
@@ -116,14 +118,22 @@ def _service_lines(service: str, records: list[dict[str, object]], target_port: 
     for url in sorted(urls):
         if service == "grafana":
             lines.extend([f"    Home: {url}/\n", f"    Dashboard: {url}/d/tp-link-power/\n"])
+            if "/metrics/unifi-air-quality" in metric_paths:
+                lines.append(f"    Air quality: {url}/d/unifi-air-quality/\n")
         elif service == "prometheus":
             lines.extend([f"    UI: {url}/\n", f"    Scrape targets: {url}/targets\n"])
         else:
-            lines.append(f"    Metrics: {url}/metrics\n")
+            lines.extend(f"    Metrics: {url}{path}\n" for path in metric_paths)
     return lines
 
 
-def report_startup(compose: list[str], directory: Path, *, environment: dict[str, str]) -> None:
+def report_startup(
+    compose: list[str],
+    directory: Path,
+    *,
+    environment: dict[str, str],
+    metric_paths: tuple[str, ...] = ("/metrics/tapo",),
+) -> None:
     """Show the running stack's health and actual published ports after successful startup.
 
     URLs refer to the Docker host, which may be remote. Failures to retrieve the
@@ -160,4 +170,4 @@ def report_startup(compose: list[str], directory: Path, *, environment: dict[str
     ports = {"grafana": 3000, "prometheus": 9090, "exporter": exporter_port}
     for service in _SERVICES:
         selected = [record for record in records if record.get("Service") == service]
-        sys.stdout.writelines(_service_lines(service, selected, ports[service]))
+        sys.stdout.writelines(_service_lines(service, selected, ports[service], metric_paths))

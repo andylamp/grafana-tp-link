@@ -1,0 +1,1227 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "description": "UniFi Protect air-quality measurements and collection diagnostics.",
+  "editable": true,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Controller-reported value. Missing, offline, or expired readings remain gaps; no physical-sensor freshness or health threshold is inferred.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "unit": "ppm"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "(unifi_air_co2_ppm{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\",sensor_id=~\"${sensor}\"} * on (job, instance, host, sensor_id) group_left(name) unifi_air_sensor_info{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\",sensor_id=~\"${sensor}\"}) and on (job, instance) (up{job=~\"${job}\",instance=~\"${exporter}\"} == 1)",
+          "legendFormat": "{{name}} \u00b7 {{sensor_id}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "CO\u2082",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Controller-reported value. Missing, offline, or expired readings remain gaps; no physical-sensor freshness or health threshold is inferred.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 8,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "(unifi_air_quality_index{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\",sensor_id=~\"${sensor}\"} * on (job, instance, host, sensor_id) group_left(name) unifi_air_sensor_info{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\",sensor_id=~\"${sensor}\"}) and on (job, instance) (up{job=~\"${job}\",instance=~\"${exporter}\"} == 1)",
+          "legendFormat": "{{name}} \u00b7 {{sensor_id}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Air quality index",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Controller-reported value. Missing, offline, or expired readings remain gaps; no physical-sensor freshness or health threshold is inferred.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
+      "id": 3,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "(unifi_air_vape_index{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\",sensor_id=~\"${sensor}\"} * on (job, instance, host, sensor_id) group_left(name) unifi_air_sensor_info{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\",sensor_id=~\"${sensor}\"}) and on (job, instance) (up{job=~\"${job}\",instance=~\"${exporter}\"} == 1)",
+          "legendFormat": "{{name}} \u00b7 {{sensor_id}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Vape index",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Controller-reported value. Missing, offline, or expired readings remain gaps; no physical-sensor freshness or health threshold is inferred.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 0,
+        "y": 9
+      },
+      "id": 4,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "(unifi_air_temperature_celsius{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\",sensor_id=~\"${sensor}\"} * on (job, instance, host, sensor_id) group_left(name) unifi_air_sensor_info{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\",sensor_id=~\"${sensor}\"}) and on (job, instance) (up{job=~\"${job}\",instance=~\"${exporter}\"} == 1)",
+          "legendFormat": "{{name}} \u00b7 {{sensor_id}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Temperature",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Controller-reported value. Missing, offline, or expired readings remain gaps; no physical-sensor freshness or health threshold is inferred.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 8,
+        "y": 9
+      },
+      "id": 5,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "(unifi_air_humidity_percent{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\",sensor_id=~\"${sensor}\"} * on (job, instance, host, sensor_id) group_left(name) unifi_air_sensor_info{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\",sensor_id=~\"${sensor}\"}) and on (job, instance) (up{job=~\"${job}\",instance=~\"${exporter}\"} == 1)",
+          "legendFormat": "{{name}} \u00b7 {{sensor_id}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Relative humidity",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Controller-reported value. Missing, offline, or expired readings remain gaps; no physical-sensor freshness or health threshold is inferred.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 16,
+        "y": 9
+      },
+      "id": 6,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "(unifi_air_voc_index{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\",sensor_id=~\"${sensor}\"} * on (job, instance, host, sensor_id) group_left(name) unifi_air_sensor_info{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\",sensor_id=~\"${sensor}\"}) and on (job, instance) (up{job=~\"${job}\",instance=~\"${exporter}\"} == 1)",
+          "legendFormat": "{{name}} \u00b7 {{sensor_id}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "VOC index",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Controller-reported value. Missing, offline, or expired readings remain gaps; no physical-sensor freshness or health threshold is inferred.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 0,
+        "y": 18
+      },
+      "id": 7,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "(unifi_air_nox_index{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\",sensor_id=~\"${sensor}\"} * on (job, instance, host, sensor_id) group_left(name) unifi_air_sensor_info{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\",sensor_id=~\"${sensor}\"}) and on (job, instance) (up{job=~\"${job}\",instance=~\"${exporter}\"} == 1)",
+          "legendFormat": "{{name}} \u00b7 {{sensor_id}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "NOx index",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Controller-reported value. Missing, offline, or expired readings remain gaps; no physical-sensor freshness or health threshold is inferred.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "unit": "suffix: \u00b5g/m\u00b3"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 8,
+        "y": 18
+      },
+      "id": 8,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "(unifi_air_pm1_0_ugm3{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\",sensor_id=~\"${sensor}\"} * on (job, instance, host, sensor_id) group_left(name) unifi_air_sensor_info{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\",sensor_id=~\"${sensor}\"}) and on (job, instance) (up{job=~\"${job}\",instance=~\"${exporter}\"} == 1)",
+          "legendFormat": "{{name}} \u00b7 {{sensor_id}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "PM1.0",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Controller-reported value. Missing, offline, or expired readings remain gaps; no physical-sensor freshness or health threshold is inferred.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "unit": "suffix: \u00b5g/m\u00b3"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 16,
+        "y": 18
+      },
+      "id": 9,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "(unifi_air_pm2_5_ugm3{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\",sensor_id=~\"${sensor}\"} * on (job, instance, host, sensor_id) group_left(name) unifi_air_sensor_info{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\",sensor_id=~\"${sensor}\"}) and on (job, instance) (up{job=~\"${job}\",instance=~\"${exporter}\"} == 1)",
+          "legendFormat": "{{name}} \u00b7 {{sensor_id}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "PM2.5",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Controller-reported value. Missing, offline, or expired readings remain gaps; no physical-sensor freshness or health threshold is inferred.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "unit": "suffix: \u00b5g/m\u00b3"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 0,
+        "y": 27
+      },
+      "id": 10,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "(unifi_air_pm4_0_ugm3{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\",sensor_id=~\"${sensor}\"} * on (job, instance, host, sensor_id) group_left(name) unifi_air_sensor_info{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\",sensor_id=~\"${sensor}\"}) and on (job, instance) (up{job=~\"${job}\",instance=~\"${exporter}\"} == 1)",
+          "legendFormat": "{{name}} \u00b7 {{sensor_id}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "PM4.0",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Controller-reported value. Missing, offline, or expired readings remain gaps; no physical-sensor freshness or health threshold is inferred.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "unit": "suffix: \u00b5g/m\u00b3"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 8,
+        "y": 27
+      },
+      "id": 11,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "(unifi_air_pm10_0_ugm3{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\",sensor_id=~\"${sensor}\"} * on (job, instance, host, sensor_id) group_left(name) unifi_air_sensor_info{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\",sensor_id=~\"${sensor}\"}) and on (job, instance) (up{job=~\"${job}\",instance=~\"${exporter}\"} == 1)",
+          "legendFormat": "{{name}} \u00b7 {{sensor_id}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "PM10.0",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Explicit controller-reported connectivity only. Missing status is not treated as disconnected.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 16,
+        "y": 27
+      },
+      "id": 12,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "unifi_air_sensor_connected{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\",sensor_id=~\"${sensor}\"} * on (job, instance, host, sensor_id) group_left(name) unifi_air_sensor_info{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\",sensor_id=~\"${sensor}\"}",
+          "legendFormat": "{{name}} \u00b7 {{sensor_id}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Sensor connection",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Collection diagnostics. Last success measures receipt of an API response, not physical-sensor freshness. Failure counters include timeouts.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 0,
+        "y": 36
+      },
+      "id": 13,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "unifi_air_controller_up{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\"}",
+          "legendFormat": "{{host}} \u00b7 {{instance}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Controller poll success",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Collection diagnostics. Last success measures receipt of an API response, not physical-sensor freshness. Failure counters include timeouts.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 8,
+        "y": 36
+      },
+      "id": 14,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "unifi_air_sensors{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\"}",
+          "legendFormat": "{{host}} \u00b7 {{instance}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Identified air sensors",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Collection diagnostics. Last success measures receipt of an API response, not physical-sensor freshness. Failure counters include timeouts.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 16,
+        "y": 36
+      },
+      "id": 15,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "time() - (unifi_air_last_success_timestamp_seconds{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\"} > 0)",
+          "legendFormat": "{{host}} \u00b7 {{instance}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Time since successful API response",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Collection diagnostics. Last success measures receipt of an API response, not physical-sensor freshness. Failure counters include timeouts.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 0,
+        "y": 45
+      },
+      "id": 16,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "unifi_air_refresh_duration_seconds{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\"}",
+          "legendFormat": "{{host}} \u00b7 {{instance}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Poll duration",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Collection diagnostics. Last success measures receipt of an API response, not physical-sensor freshness. Failure counters include timeouts.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 8,
+        "y": 45
+      },
+      "id": 17,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "rate(unifi_air_refresh_failures_total{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\"}[$__rate_interval])",
+          "legendFormat": "{{host}} \u00b7 {{instance}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Failed polls per second",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "description": "Collection diagnostics. Last success measures receipt of an API response, not physical-sensor freshness. Failure counters include timeouts.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 16,
+        "y": 45
+      },
+      "id": 18,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "editorMode": "code",
+          "expr": "rate(unifi_air_refresh_timeouts_total{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\"}[$__rate_interval])",
+          "legendFormat": "{{host}} \u00b7 {{instance}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Poll timeouts per second",
+      "type": "timeseries"
+    },
+    {
+      "gridPos": {
+        "h": 5,
+        "w": 24,
+        "x": 0,
+        "y": 54
+      },
+      "id": 19,
+      "options": {
+        "content": "Air quality uses the optional UniFi Protect backend at `/metrics/unifi-air-quality`. Sensor IDs keep repeated names distinct. Indices are controller-provided indices, not concentrations or medical advice. CO\u2082 is ppm; particles are \u00b5g/m\u00b3; temperature is \u00b0C; humidity is %. Unsupported fields, failed polls, explicitly offline sensors, and expired snapshots remain missing, never zero.\n\nThe collector expires measurement snapshots after `2 \u00d7 refresh_interval + request_timeout`. Last-success time records an API response, not an independent physical-sensor sample timestamp. No TVOC conversion or health threshold is invented. A successful exporter scrape is separate from controller poll success.",
+        "mode": "markdown"
+      },
+      "title": "Reading this dashboard",
+      "type": "text"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 42,
+  "style": "dark",
+  "tags": [
+    "unifi",
+    "air-quality",
+    "pyprom-exporters"
+  ],
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "text": "Prometheus",
+          "value": "prometheus"
+        },
+        "hide": 0,
+        "includeAll": false,
+        "label": "Data source",
+        "multi": false,
+        "name": "DS_PROMETHEUS",
+        "options": [],
+        "query": "prometheus",
+        "refresh": 1,
+        "type": "datasource"
+      },
+      {
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "definition": "label_values(unifi_air_controller_up, job)",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Job",
+        "multi": true,
+        "name": "job",
+        "options": [],
+        "query": {
+          "query": "label_values(unifi_air_controller_up, job)",
+          "refId": "StandardVariableQuery"
+        },
+        "refresh": 1,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "definition": "label_values(unifi_air_controller_up{job=~\"${job}\"}, instance)",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Exporter",
+        "multi": true,
+        "name": "exporter",
+        "options": [],
+        "query": {
+          "query": "label_values(unifi_air_controller_up{job=~\"${job}\"}, instance)",
+          "refId": "StandardVariableQuery"
+        },
+        "refresh": 1,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "definition": "label_values(unifi_air_controller_up{job=~\"${job}\",instance=~\"${exporter}\"}, host)",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Controller",
+        "multi": true,
+        "name": "host",
+        "options": [],
+        "query": {
+          "query": "label_values(unifi_air_controller_up{job=~\"${job}\",instance=~\"${exporter}\"}, host)",
+          "refId": "StandardVariableQuery"
+        },
+        "refresh": 1,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "definition": "label_values(unifi_air_sensor_info{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\"}, sensor_id)",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Sensor",
+        "multi": true,
+        "name": "sensor",
+        "options": [],
+        "query": {
+          "query": "label_values(unifi_air_sensor_info{job=~\"${job}\",instance=~\"${exporter}\",host=~\"${host}\"}, sensor_id)",
+          "refId": "StandardVariableQuery"
+        },
+        "refresh": 1,
+        "sort": 1,
+        "type": "query"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "title": "UniFi \u00b7 Air Quality",
+  "uid": "unifi-air-quality",
+  "version": 1
+}

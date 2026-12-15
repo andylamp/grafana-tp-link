@@ -108,7 +108,7 @@ def test_all_service_urls_use_random_published_ports_and_configured_exporter_por
     output = capsys.readouterr().out
     assert "http://127.0.0.1:49152/d/tp-link-power/" in output
     assert "http://127.0.0.1:49153/targets" in output
-    assert "http://127.0.0.1:49154/metrics" in output
+    assert "http://127.0.0.1:49154/metrics/tapo" in output
     assert "9999" not in output
 
 
@@ -224,3 +224,26 @@ def test_service_without_healthcheck_reports_it(
     compose_status.return_value.stdout = json.dumps(_record("grafana", Health=""))
     status_output.report_startup(["docker", "compose"], tmp_path, environment={})
     assert "running, no health check" in capsys.readouterr().out
+
+
+def test_only_enabled_metric_paths_are_reported(
+    tmp_path: Path, compose_status: Mock, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A UniFi-only backend advertises its route and dashboard without the removed aggregate URL."""
+    compose_status.return_value.stdout = json.dumps(
+        [
+            _record("grafana", [_publisher(3000, 3333)]),
+            _record("exporter", [_publisher(8090, 8091)]),
+        ]
+    )
+    status_output.report_startup(
+        ["docker", "compose"],
+        tmp_path,
+        environment={},
+        metric_paths=("/metrics/unifi-air-quality",),
+    )
+    output = capsys.readouterr().out
+    assert "http://127.0.0.1:8091/metrics/unifi-air-quality" in output
+    assert "http://127.0.0.1:3333/d/unifi-air-quality/" in output
+    assert "/metrics/tapo" not in output
+    assert "http://127.0.0.1:8091/metrics\n" not in output

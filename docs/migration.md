@@ -171,7 +171,10 @@ Keep the old dashboard under a separate UID if you want to retain it for histori
 
 ## Metric and dashboard changes
 
-Prometheus now scrapes one aggregate endpoint, normally `exporter:8090/metrics`, with job `pyprom-exporters`.
+The route-capable exporter uses `exporter:8090/metrics/tapo` with the existing job `pyprom-exporters`.
+The target identity remains unchanged. The former `/metrics` aggregate path returns 404; update any additional scrape
+clients when adopting this release. Optional UniFi uses `/metrics/unifi-air-quality` under a separate job without changing
+Tapo metric names or labels. See the README release gate before deploying this feature branch.
 All noncredential settings now live in `config/stack.yaml`. Configure explicit hosts under
 `exporter.exporters.tapo.devices`, one address per YAML entry. Inline comments can describe each plug.
 The old per-device scrape target/relabel configuration is no longer used.
