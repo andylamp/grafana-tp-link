@@ -318,7 +318,7 @@ def exporter_target_is_healthy(origin: str, port: int) -> bool:
     targets = mapping(response["data"])["activeTargets"]
     assert isinstance(targets, list)
     return any(
-        mapping(target)["scrapeUrl"] == f"http://exporter:{port}/metrics" and mapping(target)["health"] == "up"
+        mapping(target)["scrapeUrl"] == f"http://exporter:{port}/metrics/tapo" and mapping(target)["health"] == "up"
         for target in targets
     )
 

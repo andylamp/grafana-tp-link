@@ -92,6 +92,7 @@ services:
       - ${PYPROM_RUNTIME_DIR:-./.runtime/unconfigured}/datasource.yaml:/etc/grafana/provisioning/datasources/prometheus.yaml:ro
       - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
       - ./dash.json:/etc/grafana/dashboards/tp-link-power.json:ro
+      - ./unifi-air-quality.json:/etc/grafana/unifi-dashboards/unifi-air-quality.json:ro
     depends_on:
       prometheus:
         condition: service_healthy

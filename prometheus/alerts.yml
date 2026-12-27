@@ -55,3 +55,24 @@ groups:
         annotations:
           summary: Exporter callers repeatedly time out waiting for updates
           description: At least three refresh waits timed out within five minutes. HTTP scrapes can succeed with older readings; review update durations, the exporter wait and the Prometheus timeout.
+
+  - name: unifi-air-quality
+    rules:
+      - alert: UniFiAirExporterDown
+        expr: up{job="pyprom-exporters-unifi"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: UniFi air-quality endpoint cannot be scraped
+          description: Check exporter logs and the /metrics/unifi-air-quality endpoint.
+      - alert: UniFiAirControllerDown
+        expr: >-
+          (unifi_air_controller_up{job="pyprom-exporters-unifi"} == 0)
+          and on (job, instance) (up{job="pyprom-exporters-unifi"} == 1)
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: UniFi Protect polling is failing
+          description: 'Controller {{ $labels.host }} has no successful current poll. Check credentials, verified TLS and reachability; this does not measure physical sensor freshness.'

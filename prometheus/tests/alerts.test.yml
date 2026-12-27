@@ -1,4 +1,4 @@
-# Run with promtool test rules; all device addresses are reserved documentation addresses.
+# Offline fixtures only; no device or controller is contacted.
 rule_files:
 - ../alerts.yml
 evaluation_interval: 30s
@@ -141,8 +141,7 @@ tests:
   input_series:
   - series: up{job="pyprom-exporters",instance="exporter:8090"}
     values: 1x2900
-  - series: current_consumption{job="pyprom-exporters",instance="exporter:8090",host="192.0.2.10",alias="Retired
-      plug"}
+  - series: current_consumption{job="pyprom-exporters",instance="exporter:8090",host="192.0.2.10",alias="Retired plug"}
     values: 40 stale _x2900
   - series: current_consumption{job="pyprom-exporters",instance="exporter:8090",host="192.0.2.11",alias="Idle plug"}
     values: '0x2900'
@@ -176,7 +175,7 @@ tests:
   - series: tapo_device_update_success{job="pyprom-exporters",instance="exporter:8090",host="192.0.2.10",alias="unknown"}
     values: 0x12 1x8
   - series: tapo_device_last_success_timestamp_seconds{job="pyprom-exporters",instance="exporter:8090",host="192.0.2.10",alias="unknown"}
-    values: 0x20
+    values: 32
   alert_rule_test:
   - eval_time: 4m
     alertname: TapoDeviceUpdateFailing
@@ -191,7 +190,8 @@ tests:
         severity: warning
       exp_annotations:
         summary: Plug SDK updates are failing
-        description: 'Host 192.0.2.10 has no successful latest SDK update for five minutes. Check discovery, credentials and connectivity; this is not a physical sensor freshness test.'
+        description: Host 192.0.2.10 has no successful latest SDK update for five minutes. Check discovery, credentials and
+          connectivity; this is not a physical sensor freshness test.
   - eval_time: 7m
     alertname: TapoDeviceUpdateFailing
     exp_alerts: []
@@ -203,9 +203,9 @@ tests:
   interval: 30s
   input_series:
   - series: up{job="pyprom-exporters",instance="exporter:8090"}
-    values: 0x20
+    values: 32
   - series: tapo_device_update_success{job="pyprom-exporters",instance="exporter:8090",host="192.0.2.10",alias="Desk"}
-    values: 0x20
+    values: 32
   - series: tapo_scrape_refresh_timeouts_total{job="pyprom-exporters",instance="exporter:8090"}
     values: 0+1x20
   alert_rule_test:
@@ -251,7 +251,8 @@ tests:
         severity: warning
       exp_annotations:
         summary: Exporter callers repeatedly time out waiting for updates
-        description: At least three refresh waits timed out within five minutes. HTTP scrapes can succeed with older readings; review update durations, the exporter wait and the Prometheus timeout.
+        description: At least three refresh waits timed out within five minutes. HTTP scrapes can succeed with older readings;
+          review update durations, the exporter wait and the Prometheus timeout.
   - eval_time: 12m
     alertname: TapoScrapeRefreshWaitsTimingOut
     exp_alerts: []
@@ -273,3 +274,77 @@ tests:
     exp_samples:
     - labels: '{}'
       value: 1
+- name: UniFi-only healthy endpoint does not trigger Tapo power alerts
+  interval: 30s
+  input_series:
+  - series: up{job="pyprom-exporters-unifi",instance="exporter:8090"}
+    values: 1x20
+  - series: unifi_air_controller_up{job="pyprom-exporters-unifi",instance="exporter:8090",host="protect.example"}
+    values: 1x20
+  alert_rule_test:
+  - eval_time: 6m
+    alertname: TapoNoPowerReadings
+    exp_alerts: []
+  - eval_time: 6m
+    alertname: TapoExporterDown
+    exp_alerts: []
+  - eval_time: 6m
+    alertname: UniFiAirControllerDown
+    exp_alerts: []
+  - eval_time: 6m
+    alertname: UniFiAirExporterDown
+    exp_alerts: []
+- name: UniFi route outage suppresses controller failure alert
+  interval: 30s
+  input_series:
+  - series: up{job="pyprom-exporters-unifi",instance="exporter:8090"}
+    values: '0x20'
+  - series: unifi_air_controller_up{job="pyprom-exporters-unifi",instance="exporter:8090",host="protect.example"}
+    values: '0x20'
+  alert_rule_test:
+  - eval_time: 6m
+    alertname: UniFiAirExporterDown
+    exp_alerts:
+    - exp_labels:
+        job: pyprom-exporters-unifi
+        instance: exporter:8090
+        severity: critical
+      exp_annotations:
+        summary: UniFi air-quality endpoint cannot be scraped
+        description: Check exporter logs and the /metrics/unifi-air-quality endpoint.
+  - eval_time: 6m
+    alertname: UniFiAirControllerDown
+    exp_alerts: []
+- name: Reachable UniFi endpoint reports failed controller poll
+  interval: 30s
+  input_series:
+  - series: up{job="pyprom-exporters-unifi",instance="exporter:8090"}
+    values: 1x20
+  - series: unifi_air_controller_up{job="pyprom-exporters-unifi",instance="exporter:8090",host="protect.example"}
+    values: '0x20'
+  alert_rule_test:
+  - eval_time: 4m
+    alertname: UniFiAirControllerDown
+    exp_alerts: []
+  - eval_time: 6m
+    alertname: UniFiAirControllerDown
+    exp_alerts:
+    - exp_labels:
+        job: pyprom-exporters-unifi
+        instance: exporter:8090
+        severity: warning
+        host: protect.example
+      exp_annotations:
+        summary: UniFi Protect polling is failing
+        description: Controller protect.example has no successful current poll. Check credentials, verified TLS and reachability;
+          this does not measure physical sensor freshness.
+- name: Disabled UniFi backend has no target alerts
+  interval: 30s
+  input_series: []
+  alert_rule_test:
+  - eval_time: 6m
+    alertname: UniFiAirControllerDown
+    exp_alerts: []
+  - eval_time: 6m
+    alertname: UniFiAirExporterDown
+    exp_alerts: []
